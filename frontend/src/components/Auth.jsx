@@ -4,7 +4,7 @@ import { useAuth } from '../contexts/AuthContext'
 
 function Auth({ onAuthSuccess }) {
   const { login } = useAuth()
-  const [isLogin, setIsLogin] = useState(true)
+  const [isLogin, setIsLogin] = useState(false)
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [formData, setFormData] = useState({
@@ -209,7 +209,7 @@ function Auth({ onAuthSuccess }) {
             )}
 
             {/* Name Field (Register Only) */}
-            {!isLogin && (
+            {false && (
               <div>
                 <label className="block text-sm font-medium text-gray-300 mb-2">
                   Full Name
@@ -257,7 +257,7 @@ function Auth({ onAuthSuccess }) {
             </div>
 
             {/* Phone Field (Register Only) */}
-            {!isLogin && (
+            {false && (
               <div>
                 <label className="block text-sm font-medium text-gray-300 mb-2">
                   Phone Number <span className="text-gray-500 font-normal">(Optional)</span>
@@ -313,7 +313,7 @@ function Auth({ onAuthSuccess }) {
             </div>
 
             {/* Confirm Password Field (Register Only) */}
-            {!isLogin && (
+            {false && (
               <div>
                 <label className="block text-sm font-medium text-gray-300 mb-2">
                   Confirm Password
@@ -358,17 +358,19 @@ function Auth({ onAuthSuccess }) {
           </form>
 
           {/* Toggle Mode */}
-          <div className="mt-6 text-center">
-            <p className="text-gray-400">
-              {isLogin ? "Don't have an account?" : "Already have an account?"}{' '}
-              <button
-                onClick={toggleMode}
-                className="text-teal-400 hover:text-teal-300 font-medium"
-              >
-                {isLogin ? 'Sign up' : 'Sign in'}
-              </button>
-            </p>
-          </div>
+          {false && (
+            <div className="mt-6 text-center">
+              <p className="text-gray-400">
+                {isLogin ? "Don't have an account?" : "Already have an account?"}{' '}
+                <button
+                  onClick={toggleMode}
+                  className="text-teal-400 hover:text-teal-300 font-medium"
+                >
+                  {isLogin ? 'Sign up' : 'Sign in'}
+                </button>
+              </p>
+            </div>
+          )}
 
           {/* Terms */}
           <p className="mt-8 text-center text-xs text-gray-500">
