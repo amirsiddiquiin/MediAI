@@ -22,6 +22,12 @@ function ResultDisplay({ result, loading }) {
 
   // Result is already the data object (overview, symptoms, etc.)
   const data = result
+  const responseTypeLabels = {
+    symptoms: 'Symptom analysis',
+    disease: 'Condition information',
+    medication: 'Medication guide',
+    general: 'General health',
+  }
 
   // Check if there's any content to display
   const hasContent = data && (
@@ -43,6 +49,11 @@ function ResultDisplay({ result, loading }) {
 
   return (
     <div className="space-y-4">
+      {responseTypeLabels[data.queryType] && (
+        <p className="text-xs font-medium uppercase tracking-wider text-teal-300/80">
+          {responseTypeLabels[data.queryType]} response
+        </p>
+      )}
       {/* Overview - Primary Information */}
       {data.overview && (
         <div className="bg-gradient-to-br from-teal-500/10 to-blue-500/10 border border-teal-500/20 rounded-xl p-5">

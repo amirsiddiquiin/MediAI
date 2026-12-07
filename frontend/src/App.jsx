@@ -11,7 +11,7 @@ import DoctorListing from './components/DoctorListing'
 import DoctorOnboarding from './components/DoctorOnboarding'
 
 function AppContent() {
-  const { user, isAuthenticated } = useAuth()
+  const { user, isAuthenticated, loading: authLoading } = useAuth()
   const [messages, setMessages] = useState([])
   const [loading, setLoading] = useState(false)
   const messagesEndRef = useRef(null)
@@ -20,10 +20,8 @@ function AppContent() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [showDoctorListing, setShowDoctorListing] = useState(false)
   const [showDoctorOnboarding, setShowDoctorOnboarding] = useState(false)
-  const [chatHistory, setChatHistory] = useState(() => {
-    const saved = localStorage.getItem('mediAI_chatHistory')
-    return saved ? JSON.parse(saved) : []
-  })
+  const [chatHistory, setChatHistory] = useState([])
+  const [historyOwnerId, setHistoryOwnerId] = useState(null)
   const [currentChatId, setCurrentChatId] = useState(null)
   const [userLocation, setUserLocation] = useState(null)
 
@@ -73,30 +71,59 @@ function AppContent() {
     scrollToBottom()
   }, [messages])
 
-  // Save chat history to localStorage
+  // Keep chat history separate for each account on this device.
   useEffect(() => {
-    localStorage.setItem('mediAI_chatHistory', JSON.stringify(chatHistory))
-  }, [chatHistory])
+    if (!user?.id) {
+      setChatHistory([])
+      setHistoryOwnerId(null)
+      return
+    }
+
+    setChatHistory([])
+    setHistoryOwnerId(null)
+    setMessages([])
+    setCurrentChatId(null)
+    try {
+      const saved = localStorage.getItem(`mediAI_chatHistory:v1:${user.id}`)
+      const parsed = saved ? JSON.parse(saved) : []
+      setChatHistory(Array.isArray(parsed) ? parsed : [])
+    } catch (error) {
+      console.error('Could not load saved conversations:', error)
+      setChatHistory([])
+    }
+    setHistoryOwnerId(user.id)
+  }, [user?.id])
+
+  // Save chat history to this account's local storage.
+  useEffect(() => {
+    if (!user?.id || historyOwnerId !== user.id) return
+    try {
+      localStorage.setItem(`mediAI_chatHistory:v1:${user.id}`, JSON.stringify(chatHistory))
+    } catch (error) {
+      console.error('Could not save conversation history:', error)
+    }
+  }, [chatHistory, historyOwnerId, user?.id])
 
   // Save current chat when messages change
   useEffect(() => {
     if (messages.length > 0 && currentChatId) {
       const firstUserMessage = messages.find(m => m.type === 'user')
-      const title = firstUserMessage?.content?.slice(0, 30) + '...' || 'Medical consultation'
+      const title = firstUserMessage?.content?.trim().slice(0, 36) || 'New conversation'
+      const conversation = {
+        id: currentChatId,
+        messages,
+        title,
+        updatedAt: new Date().toISOString(),
+      }
       
       setChatHistory(prev => {
         const existingIndex = prev.findIndex(chat => chat.id === currentChatId)
         if (existingIndex >= 0) {
           const updated = [...prev]
-          updated[existingIndex] = {
-            ...updated[existingIndex],
-            messages,
-            title,
-            updatedAt: new Date().toISOString()
-          }
+          updated[existingIndex] = conversation
           return updated
         }
-        return prev
+        return [...prev, conversation]
       })
     }
   }, [messages, currentChatId])
@@ -112,7 +139,7 @@ function AppContent() {
   }
 
   // Handle API query
-  const handleQuery = async (query) => {
+  const handleQuery = async (query, queryType = 'general') => {
     // Create new chat ID if needed
     const isNewChat = messages.length === 0
     const chatId = currentChatId || Date.now().toString()
@@ -122,28 +149,15 @@ function AppContent() {
     }
 
     // Add user message using functional update
-    setMessages(prev => [...prev, { type: 'user', content: query }])
+    setMessages(prev => [...prev, { type: 'user', content: query, queryType }])
 
     setLoading(true)
 
     try {
-      let category = 'general'
-      const lowerQuery = query.toLowerCase()
-      
-      if (lowerQuery.includes('symptom') || lowerQuery.includes('pain') || lowerQuery.includes('fever') || 
-          lowerQuery.includes('headache') || lowerQuery.includes('cough') || lowerQuery.includes('i have')) {
-        category = 'symptoms'
-      } else if (lowerQuery.includes('what is') || lowerQuery.includes('disease') || lowerQuery.includes('condition')) {
-        category = 'disease'
-      } else if (lowerQuery.includes('medicine') || lowerQuery.includes('drug') || lowerQuery.includes('medication') || 
-                 lowerQuery.includes('paracetamol') || lowerQuery.includes('antibiotic') || lowerQuery.includes('ibuprofen')) {
-        category = 'medication'
-      }
-
       const response = await fetch('/api/medical/query', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query, queryType: category, location: userLocation })
+        body: JSON.stringify({ query, queryType, location: userLocation })
       })
 
       const data = await response.json()
@@ -179,6 +193,7 @@ function AppContent() {
   const startNewChat = () => {
     setCurrentChatId(null)
     setMessages([])
+    setSidebarOpen(false)
   }
 
   const loadChat = (chat) => {
@@ -196,16 +211,20 @@ function AppContent() {
     }
   }
 
+  if (authLoading) {
+    return <div className="grid min-h-screen place-items-center bg-[#090d10] text-sm text-gray-400">Loading MediAI…</div>
+  }
+
   // Show Auth screen if not authenticated
   if (!isAuthenticated) {
     return <Auth onAuthSuccess={() => {}} />
   }
 
   const suggestedQueries = [
-    { icon: Heart, text: "Analyze my symptoms", query: "I have been experiencing headaches and fatigue for the past week" },
-    { icon: Stethoscope, text: "Learn about conditions", query: "Tell me about type 2 diabetes and its management" },
-    { icon: Pill, text: "Medication information", query: "What are the common side effects of ibuprofen?" },
-    { icon: Shield, text: "Prevention tips", query: "How can I improve my heart health naturally?" }
+    { icon: Heart, text: "Analyze my symptoms", query: "I have been experiencing headaches and fatigue for the past week", queryType: 'symptoms' },
+    { icon: Stethoscope, text: "Learn about conditions", query: "Tell me about type 2 diabetes and its management", queryType: 'disease' },
+    { icon: Pill, text: "Medication information", query: "What are the common side effects of ibuprofen?", queryType: 'medication' },
+    { icon: Shield, text: "Prevention tips", query: "How can I improve my heart health naturally?", queryType: 'general' }
   ]
 
   return (
@@ -228,7 +247,7 @@ function AppContent() {
           <p className="px-3 py-2 text-xs text-gray-500 font-medium">Recent</p>
           {chatHistory.length > 0 ? (
             <div className="space-y-1">
-              {chatHistory.slice().reverse().map(chat => (
+              {chatHistory.slice().sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0)).map(chat => (
                 <button
                   key={chat.id}
                   onClick={() => loadChat(chat)}
@@ -283,6 +302,7 @@ function AppContent() {
           <div className="flex items-center gap-3">
             <button
               onClick={() => setSidebarOpen(true)}
+              aria-label="Open recent conversations"
               className="md:hidden p-2 hover:bg-white/5 rounded-lg"
             >
               <Menu className="w-5 h-5" />
@@ -295,6 +315,13 @@ function AppContent() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              onClick={startNewChat}
+              className="md:hidden rounded-lg border border-white/10 px-3 py-2 text-xs text-gray-300 hover:bg-white/5"
+              aria-label="Start a new chat"
+            >
+              <span>New chat</span>
+            </button>
             <span className="text-xs text-gray-500">Powered by AI</span>
             <div className="w-2 h-2 bg-emerald-400 rounded-full"></div>
           </div>
@@ -320,7 +347,7 @@ function AppContent() {
                 {suggestedQueries.map((item, index) => (
                   <button
                     key={index}
-                    onClick={() => handleQuery(item.query)}
+                    onClick={() => handleQuery(item.query, item.queryType)}
                     disabled={loading}
                     className="flex items-start gap-3 p-4 rounded-xl border border-white/10 hover:bg-white/5 transition-colors text-left group disabled:opacity-50"
                   >
@@ -376,6 +403,7 @@ function AppContent() {
                     <div className="flex justify-end">
                       <div className="max-w-[80%] bg-teal-500 text-white rounded-2xl px-4 py-3">
                         <p className="text-sm leading-relaxed">{message.content}</p>
+                        {message.queryType && <span className="mt-1 block text-right text-[10px] uppercase tracking-wide text-teal-100/70">{message.queryType}</span>}
                       </div>
                     </div>
                   )}

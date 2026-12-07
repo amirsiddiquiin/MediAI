@@ -118,9 +118,14 @@ mediAI/
    Edit `backend/.env` and add your Gemini API key:
    ```env
    GEMINI_API_KEY=your_actual_gemini_api_key_here
-   PORT=5000
+   PORT=5001
    NODE_ENV=development
+   JWT_SECRET=replace_with_a_random_secret_at_least_32_characters_long
+   RESEND_API_KEY=your_resend_api_key_here
+   OTP_FROM_EMAIL=MediAI <login@your-verified-domain.example>
    ```
+
+   Email-code sign-in requires a Resend API key and a sender address on a verified domain. Password sign-in remains available if email delivery is not configured.
 
 3. **Set up Frontend:**
    ```bash
@@ -131,7 +136,7 @@ mediAI/
    
    The `frontend/.env` should contain:
    ```env
-   VITE_API_URL=http://localhost:5000/api
+   VITE_API_URL=http://localhost:5001/api
    ```
 
 ### 🔑 Getting Your Gemini API Key
@@ -160,7 +165,7 @@ npm run dev
 
 The application will be available at:
 - **Frontend:** http://localhost:3000
-- **Backend API:** http://localhost:5000
+- **Backend API:** http://localhost:5001
 
 ### Option 2: Run Backend Only
 ```bash
@@ -280,7 +285,7 @@ POST /api/medical/query
 
 ### Frontend Configuration
 - **Port:** 3000
-- **Proxy:** API requests proxied to backend at localhost:5000
+- **Proxy:** API requests proxied to backend at localhost:5001
 
 ### Gemini AI Configuration
 - **Model:** gemini-pro

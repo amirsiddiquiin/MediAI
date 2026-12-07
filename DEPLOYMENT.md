@@ -57,6 +57,8 @@ In Vercel Dashboard:
 **Backend Variables:**
 - `GEMINI_API_KEY`: Your Google Gemini API key
 - `JWT_SECRET`: A secure random string for JWT tokens
+- `RESEND_API_KEY`: Resend API key used to deliver email sign-in codes
+- `OTP_FROM_EMAIL`: A sender address on a domain verified with Resend
 - `NODE_ENV`: `production`
 - `PORT`: `5001`
 

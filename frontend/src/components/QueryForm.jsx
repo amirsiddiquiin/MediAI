@@ -3,13 +3,14 @@ import { ArrowUp, Loader2 } from 'lucide-react'
 
 function QueryForm({ onSubmit, loading }) {
   const [query, setQuery] = useState('')
+  const [queryType, setQueryType] = useState('general')
 
   const handleSubmit = (e) => {
     e.preventDefault()
     
     if (!query.trim() || loading) return
 
-    onSubmit(query.trim())
+    onSubmit(query.trim(), queryType)
     setQuery('')
   }
 
@@ -22,8 +23,25 @@ function QueryForm({ onSubmit, loading }) {
 
   return (
     <form onSubmit={handleSubmit} className="relative">
-      <div className="flex items-end gap-2 bg-[#1a1a1a] border border-white/10 rounded-2xl p-2 focus-within:border-white/20 transition-colors">
+      <div className="rounded-2xl border border-white/10 bg-[#1a1a1a] p-2 transition-colors focus-within:border-white/20">
+        <div className="mb-1 flex items-center gap-2 px-2 pt-1">
+          <label htmlFor="query-type" className="shrink-0 text-xs text-gray-500">Answer focus</label>
+          <select
+            id="query-type"
+            value={queryType}
+            onChange={(event) => setQueryType(event.target.value)}
+            disabled={loading}
+            className="min-w-0 rounded-md border border-white/10 bg-[#111] px-2 py-1 text-xs text-gray-200 outline-none focus:border-teal-500"
+          >
+            <option value="general">General health</option>
+            <option value="symptoms">Symptom analysis</option>
+            <option value="disease">Condition information</option>
+            <option value="medication">Medication guide</option>
+          </select>
+        </div>
+        <div className="flex items-end gap-2">
         <textarea
+          aria-label="Your health question"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={handleKeyDown}
@@ -45,6 +63,7 @@ function QueryForm({ onSubmit, loading }) {
             <ArrowUp className="w-4 h-4" />
           )}
         </button>
+        </div>
       </div>
     </form>
   )

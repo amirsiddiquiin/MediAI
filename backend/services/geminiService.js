@@ -171,7 +171,15 @@ Example for Noida, India:
 
     const fullPrompt = `${SYSTEM_PROMPT}\n\n${contextualPrompt}\n\nProvide your response in the JSON format specified above.`;
 
-    const result = await model.generateContent(fullPrompt);
+    let result;
+    try {
+      result = await model.generateContent(fullPrompt);
+    } catch (error) {
+      const retryableStatuses = new Set([429, 500, 502, 503, 504]);
+      if (!retryableStatuses.has(Number(error.status))) throw error;
+      await new Promise(resolve => setTimeout(resolve, 700));
+      result = await model.generateContent(fullPrompt);
+    }
     const response = await result.response;
     const text = response.text();
 
@@ -207,7 +215,13 @@ Example for Noida, India:
 
   } catch (error) {
     console.error('Gemini API Error:', error);
-    throw new Error('Failed to get response from medical AI assistant');
+    if (Number(error.status) === 429 || Number(error.status) === 503) {
+      throw new Error('The AI service is busy right now. Please try again in a minute.');
+    }
+    if ([401, 403].includes(Number(error.status))) {
+      throw new Error('The medical AI service is not configured correctly. Please contact support.');
+    }
+    throw new Error('We could not get an answer right now. Please try again shortly.');
   }
 }
 

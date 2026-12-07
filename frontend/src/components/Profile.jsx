@@ -33,17 +33,23 @@ function Profile({ onClose }) {
 
     try {
       const updateData = {
-        ...formData,
-        allergies: formData.allergies.split(',').map(a => a.trim()).filter(Boolean),
-        medications: formData.medications.split(',').map(m => m.trim()).filter(Boolean),
-        conditions: formData.conditions.split(',').map(c => c.trim()).filter(Boolean)
+        name: formData.name.trim(),
+        phone: formData.phone.trim(),
+        profile: {
+          dateOfBirth: formData.dateOfBirth,
+          bloodGroup: formData.bloodGroup,
+          allergies: formData.allergies.split(',').map(a => a.trim()).filter(Boolean),
+          medications: formData.medications.split(',').map(m => m.trim()).filter(Boolean),
+          conditions: formData.conditions.split(',').map(c => c.trim()).filter(Boolean),
+          emergencyContact: formData.emergencyContact.trim()
+        }
       }
 
       const response = await fetch('/api/auth/profile', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${localStorage.getItem('mediAI_token')}`
         },
         body: JSON.stringify(updateData)
       })

@@ -5,11 +5,19 @@ const { queryMedicalAssistant } = require('../services/geminiService');
 router.post('/query', async (req, res) => {
   try {
     const { query, queryType, location } = req.body;
+    const supportedTypes = ['symptoms', 'disease', 'medication', 'general'];
 
     if (!query || !query.trim()) {
       return res.status(400).json({ 
         error: 'Query is required',
         message: 'Please provide a valid medical query' 
+      });
+    }
+
+    if (queryType && !supportedTypes.includes(queryType)) {
+      return res.status(400).json({
+        error: 'Unsupported query type',
+        message: 'Choose symptoms, disease, medication, or general health.'
       });
     }
 
